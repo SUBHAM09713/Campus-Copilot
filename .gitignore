@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+logs/
+# never commit API keys or passwords
+.env
+.streamlit/secrets.toml

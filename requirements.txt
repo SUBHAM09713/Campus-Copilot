@@ -1,0 +1,9 @@
+streamlit>=1.46
+groq>=0.9
+pypdf>=4.0
+sentence-transformers>=2.6
+rank-bm25>=0.2.2
+numpy>=1.24
+pandas>=2.0
+pytest
+reportlab
