@@ -1,0 +1,19 @@
+[
+  {"question": "What is the minimum attendance needed to write the end-semester exam?", "source": "academic-regulations.pdf", "page": 1},
+  {"question": "I was sick and my attendance is 70%. Can I still write the exam?", "source": "academic-regulations.pdf", "page": 1},
+  {"question": "What happens if my attendance is below 65 percent?", "source": "academic-regulations.pdf", "page": 1},
+  {"question": "How are internal marks split?", "source": "academic-regulations.pdf", "page": 2},
+  {"question": "How many marks do I need to pass a course?", "source": "academic-regulations.pdf", "page": 2},
+  {"question": "Can I bring my smart watch into the exam hall?", "source": "academic-regulations.pdf", "page": 2},
+  {"question": "How is CGPA calculated?", "source": "academic-regulations.pdf", "page": 3},
+  {"question": "How do I convert my CGPA to a percentage?", "source": "academic-regulations.pdf", "page": 3},
+  {"question": "What do I need for a distinction?", "source": "academic-regulations.pdf", "page": 3},
+  {"question": "I failed a subject. What can I do?", "source": "academic-regulations.pdf", "page": 4},
+  {"question": "How much does revaluation cost?", "source": "academic-regulations.pdf", "page": 4},
+  {"question": "How many credits are required to graduate?", "source": "academic-regulations.pdf", "page": 5},
+  {"question": "Is an internship compulsory?", "source": "academic-regulations.pdf", "page": 5},
+  {"question": "When is the second fee instalment due?", "source": "fees-and-hostel.pdf", "page": 1},
+  {"question": "Is there any fee concession for low income families?", "source": "fees-and-hostel.pdf", "page": 1},
+  {"question": "What time do the hostel gates close?", "source": "fees-and-hostel.pdf", "page": 2},
+  {"question": "Can I use a kettle in my hostel room?", "source": "fees-and-hostel.pdf", "page": 2}
+]

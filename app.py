@@ -1,4 +1,4 @@
-"""Campus Copilot: ask questions about KL University's official documents.
+"""Campus Copilot: ask questions about a college's official documents.
 
 Run locally:   streamlit run app.py
 Needs:  index/ built with `python -m src.index` (or PDFs in docs/, built on first start)
@@ -19,10 +19,10 @@ SUGGESTED = [
     "What is the minimum attendance required to write the end-semester exam?",
     "How is CGPA calculated?",
     "What happens if I fail a course?",
-    "How many credits do I need to graduate?",
+    "How much is the hostel fee and when is it due?",
 ]
 
-st.set_page_config(page_title="Campus Copilot · KL University", page_icon="🎓", layout="centered")
+st.set_page_config(page_title="Campus Copilot", page_icon="🎓", layout="centered")
 
 
 def secret(name: str) -> str:
@@ -52,7 +52,8 @@ try:
 except FileNotFoundError:
     st.error("No documents yet. Put PDFs in `docs/` and run `python -m src.index`.")
     st.stop()
-assistant = CampusAssistant(retriever, GroqLLM(api_key))
+college = secret("COLLEGE_NAME") or "Sample Institute of Technology"
+assistant = CampusAssistant(retriever, GroqLLM(api_key), college=college)
 
 ss = st.session_state
 ss.setdefault("session_id", str(uuid.uuid4()))
@@ -83,7 +84,8 @@ if page == "📊 Usage stats":
     st.stop()
 
 st.title("🎓 Campus Copilot")
-st.caption("Ask about KL University's academic regulations, syllabus and circulars.")
+st.caption(f"Ask about {college}'s academic regulations, fees, hostel rules and circulars. "
+           "Every answer shows the document and page it came from.")
 
 
 def ask(question: str):
