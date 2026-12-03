@@ -1,4 +1,4 @@
-"""KL Campus Assistant: ask questions about KL University's official documents.
+"""Campus Copilot: ask questions about KL University's official documents.
 
 Run locally:   streamlit run app.py
 Needs:  index/ built with `python -m src.index` (or PDFs in docs/, built on first start)
@@ -22,7 +22,7 @@ SUGGESTED = [
     "How many credits do I need to graduate?",
 ]
 
-st.set_page_config(page_title="KL Campus Assistant", page_icon="🎓", layout="centered")
+st.set_page_config(page_title="Campus Copilot · KL University", page_icon="🎓", layout="centered")
 
 
 def secret(name: str) -> str:
@@ -82,7 +82,7 @@ if page == "📊 Usage stats":
         st.download_button("Download feedback.csv", feedback.LOG.read_bytes(), "feedback.csv")
     st.stop()
 
-st.title("🎓 KL Campus Assistant")
+st.title("🎓 Campus Copilot")
 st.caption("Ask about KL University's academic regulations, syllabus and circulars.")
 
 

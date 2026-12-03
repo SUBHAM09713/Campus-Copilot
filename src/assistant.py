@@ -9,7 +9,7 @@ from src.retriever import Retriever
 DEFAULT_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 NOT_FOUND = "I couldn't find that in the KL University documents I have."
 
-SYSTEM = f"""You are KL Campus Assistant, helping students of KL University (Vijayawada) understand
+SYSTEM = f"""You are Campus Copilot, helping students of KL University (Vijayawada) understand
 official university documents: academic regulations, syllabus, circulars.
 
 Rules:

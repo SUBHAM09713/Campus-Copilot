@@ -1,6 +1,6 @@
-# 🎓 KL Campus Assistant
+# 🎓 Campus Copilot: AI assistant for KL University students
 
-[![tests](https://github.com/SUBHAM09713/kl-campus-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/SUBHAM09713/kl-campus-assistant/actions/workflows/tests.yml)
+[![tests](https://github.com/SUBHAM09713/Campus-Copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/SUBHAM09713/Campus-Copilot/actions/workflows/tests.yml)
 
 > **Highlights**
 > - A chatbot that answers KL University students' questions (attendance rules, CGPA, exams, credits, syllabus) **only from official university documents**, with the **document and page** for every answer
@@ -42,8 +42,8 @@ question ──► hybrid search (embeddings + BM25, Reciprocal Rank Fusion) ◄
 ## Run it
 
 ```bash
-git clone https://github.com/SUBHAM09713/kl-campus-assistant.git
-cd kl-campus-assistant
+git clone https://github.com/SUBHAM09713/Campus-Copilot.git
+cd Campus-Copilot
 python -m pip install -r requirements.txt
 
 # 1. put the PDFs in docs/  (only documents you are allowed to share)
