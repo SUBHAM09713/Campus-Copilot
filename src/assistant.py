@@ -1,7 +1,10 @@
 """The campus assistant: retrieve passages, ask the LLM, return an answer with sources."""
 
 import os
+import re
 from dataclasses import dataclass, field
+
+import numpy as np
 
 from src.chunker import Chunk
 from src.retriever import Retriever
@@ -60,12 +63,58 @@ class GroqLLM:
         return resp.choices[0].message.content.strip()
 
 
+BANNER = re.compile(r"FICTIONAL SAMPLE DOCUMENT.*?demonstration only\s*", re.I)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split a passage into sentences / numbered rules ("1.2 A student ...")."""
+    text = BANNER.sub("", text)
+    parts = re.split(r"(?<=[.!?])\s+(?=\d+(?:\.\d+)*\s|[A-Z(])", text)
+    return [p.strip() for p in parts if len(p.split()) >= 4]
+
+
+class ExtractiveAnswerer:
+    """Key-free answers: pick the sentences from the top passages that are closest in meaning
+    to the question and quote them word for word, with [n] citations. No text is generated,
+    so it cannot invent rules or numbers, but it also cannot combine or rephrase them."""
+
+    def __init__(self, embedder, min_similarity: float = 0.45, max_sentences: int = 2,
+                 passages_used: int = 3):
+        self.embed, self.min_sim = embedder, min_similarity
+        self.max_sentences, self.passages_used = max_sentences, passages_used
+
+    def answer(self, question: str, passages: list[Chunk]) -> str:
+        cands = [(n, s) for n, c in enumerate(passages[: self.passages_used], start=1)
+                 for s in split_sentences(c.text)]
+        if not cands:
+            return NOT_FOUND
+        vecs = np.asarray(self.embed([question] + [s for _, s in cands]), dtype=np.float32)
+        sims = vecs[1:] @ vecs[0]
+        order = np.argsort(-sims)
+        best = float(sims[order[0]])
+        if best < self.min_sim:
+            return NOT_FOUND
+        keep = [i for i in order[: self.max_sentences] if sims[i] >= best - 0.08]
+        keep.sort()                                   # keep the document's own order
+        return "\n\n".join(f"{cands[i][1]} [{cands[i][0]}]" for i in keep)
+
+
 class CampusAssistant:
-    def __init__(self, retriever: Retriever, llm, k: int = 5, college: str = COLLEGE_NAME):
+    """llm: a function messages -> text (e.g. GroqLLM), or None to use quoted-sentence answers."""
+
+    def __init__(self, retriever: Retriever, llm=None, k: int = 5, college: str = COLLEGE_NAME):
         self.retriever, self.llm, self.k, self.college = retriever, llm, k, college
+        self.extractive = None if llm is not None else ExtractiveAnswerer(retriever.embed)
+
+    @property
+    def mode(self) -> str:
+        return "llm" if self.llm is not None else "quotes"
 
     def ask(self, question: str, history: list[dict] | None = None) -> Answer:
         passages = self.retriever.search(question, k=self.k, method="hybrid")
-        text = self.llm(build_messages(question, passages, history, self.college))
+        if self.llm is None:
+            text = self.extractive.answer(question, passages)
+        else:
+            text = self.llm(build_messages(question, passages, history, self.college))
         used = [c for i, c in enumerate(passages, start=1) if f"[{i}]" in text]
         return Answer(text, used or passages)

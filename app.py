@@ -2,7 +2,8 @@
 
 Run locally:   streamlit run app.py
 Needs:  index/ built with `python -m src.index` (or PDFs in docs/, built on first start)
-        GROQ_API_KEY as an environment variable or in .streamlit/secrets.toml
+        optional: GROQ_API_KEY (environment variable or .streamlit/secrets.toml) for written answers.
+        Without it the app runs in "quoted answers" mode: it shows the exact matching sentences.
 """
 
 import os
@@ -44,16 +45,13 @@ def get_index():
 
 
 api_key = secret("GROQ_API_KEY")
-if not api_key:
-    st.error("The app owner needs to set GROQ_API_KEY (environment variable or Streamlit secrets).")
-    st.stop()
 try:
     retriever, stats = get_index()
 except FileNotFoundError:
     st.error("No documents yet. Put PDFs in `docs/` and run `python -m src.index`.")
     st.stop()
 college = secret("COLLEGE_NAME") or "Sample Institute of Technology"
-assistant = CampusAssistant(retriever, GroqLLM(api_key), college=college)
+assistant = CampusAssistant(retriever, GroqLLM(api_key) if api_key else None, college=college)
 
 ss = st.session_state
 ss.setdefault("session_id", str(uuid.uuid4()))
@@ -86,6 +84,10 @@ if page == "📊 Usage stats":
 st.title("🎓 Campus Copilot")
 st.caption(f"Ask about {college}'s academic regulations, fees, hostel rules and circulars. "
            "Every answer shows the document and page it came from.")
+if assistant.mode == "quotes":
+    st.info("Quoted-answers mode: answers are the exact sentences from the documents that best "
+            "match your question (no AI-written text). The owner can add a Groq key for written answers.",
+            icon="📌")
 
 
 def ask(question: str):
@@ -97,7 +99,7 @@ def ask(question: str):
     try:
         ans = assistant.ask(question, history)
     except Exception as e:
-        ss.notice = f"The language model is not reachable right now ({type(e).__name__}). Try again in a minute."
+        ss.notice = f"Something went wrong while answering ({type(e).__name__}). Try again in a minute."
         return
     sources = [f"{c.source} p.{c.page}" for c in ans.sources] if ans.found else []
     ss.messages += [{"role": "user", "content": question},

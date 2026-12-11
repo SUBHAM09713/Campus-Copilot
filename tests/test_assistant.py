@@ -121,3 +121,26 @@ def test_evaluate(built, tmp_path):
                              {"question": "neural networks regression", "source": "syllabus.pdf", "page": 1}]))
     res = main(str(q), embedder=fake_embedder, index_dir=built[0])
     assert res["hybrid"]["hit@1"] == 1.0
+
+
+def test_quoted_answers_without_llm(built):
+    chunks, vectors, _ = index.load(built[0])
+    bot = CampusAssistant(Retriever(chunks, fake_embedder, vectors), llm=None, k=3)
+    assert bot.mode == "quotes"
+    ans = bot.ask("minimum attendance percent to write the semester end examination")
+    assert ans.found and "75 percent" in ans.text and "[" in ans.text
+    assert any(c.source == "regulations.pdf" for c in ans.sources)
+
+
+def test_quoted_answers_refuse_unrelated_questions(built):
+    chunks, vectors, _ = index.load(built[0])
+    bot = CampusAssistant(Retriever(chunks, fake_embedder, vectors), llm=None, k=3)
+    assert not bot.ask("zebra quantum volcano").found
+
+
+def test_split_sentences_drops_banner_and_keeps_numbered_rules():
+    from src.assistant import split_sentences
+    text = ("FICTIONAL SAMPLE DOCUMENT - X - for demonstration only 1.1 A student must attend "
+            "75% of classes. 1.2 A student below 65% is detained in that course.")
+    s = split_sentences(text)
+    assert s[0].startswith("1.1 A student") and s[1].startswith("1.2 A student")
