@@ -71,11 +71,13 @@ python -m src.evaluate eval/questions.json
 
 | Method | hit@1 | hit@3 | hit@5 |
 |---|---|---|---|
-| Vector (all-MiniLM-L6-v2) | – | – | – |
+| Vector (all-MiniLM-L6-v2) | 0.94 | 1.00 | 1.00 |
 | BM25 | 0.94 | 1.00 | 1.00 |
-| Hybrid (RRF) | – | – | – |
+| **Hybrid (RRF)** | **1.00** | 1.00 | 1.00 |
 
-_Vector and hybrid: fill in after running with the real embedding model._
+Hybrid search finds the right page first for all 17 questions; vector search and BM25 each get 16 of 17 at rank 1, so on this small set combining them gained one question.
+
+**How much this proves:** the two sample documents are only 7 pages, i.e. 7 searchable passages, so hit@3 and hit@5 are nearly guaranteed by chance (3 or 5 of 7 passages). Only hit@1 is a real test, and 17 questions is a small set: one question is 6 percentage points. With a real college's hundreds of pages the same test becomes much harder and more meaningful; write 30-50 questions from your own documents before trusting any number here.
 
 ## Usage
 
