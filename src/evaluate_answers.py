@@ -44,7 +44,7 @@ def main(min_similarity: float | None = None):
         bot.extractive.min_sim = t
         sweep[t], _ = run(bot, questions, off_topic)
         print(t, sweep[t])
-    bot.extractive.min_sim = min_similarity or 0.45
+    bot.extractive.min_sim = min_similarity or 0.40
     final, rows = run(bot, questions, off_topic)
     out = {"min_similarity": bot.extractive.min_sim, **final, "threshold_sweep": sweep}
     (ROOT / "eval/answer_results.json").write_text(json.dumps(out, indent=2))

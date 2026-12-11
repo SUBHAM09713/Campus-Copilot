@@ -144,3 +144,9 @@ def test_split_sentences_drops_banner_and_keeps_numbered_rules():
             "75% of classes. 1.2 A student below 65% is detained in that course.")
     s = split_sentences(text)
     assert s[0].startswith("1.1 A student") and s[1].startswith("1.2 A student")
+
+
+def test_split_sentences_keeps_rupee_amounts_whole():
+    from src.assistant import split_sentences
+    s = split_sentences("1.2 A late fee of Rs. 100 per day is charged after the due date. 1.3 Fees are paid online.")
+    assert s[0] == "1.2 A late fee of Rs. 100 per day is charged after the due date."

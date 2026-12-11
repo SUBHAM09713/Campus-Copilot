@@ -63,14 +63,16 @@ class GroqLLM:
         return resp.choices[0].message.content.strip()
 
 
+ABBREV = re.compile(r"\b(?:Rs|No|Dr|Mr|Ms|Prof|approx|e\.g|i\.e)\. ")
 BANNER = re.compile(r"FICTIONAL SAMPLE DOCUMENT.*?demonstration only\s*", re.I)
 
 
 def split_sentences(text: str) -> list[str]:
     """Split a passage into sentences / numbered rules ("1.2 A student ...")."""
     text = BANNER.sub("", text)
+    text = ABBREV.sub(lambda m: m.group(0).replace(". ", ".\x00"), text)   # "Rs. 100" is not a sentence end
     parts = re.split(r"(?<=[.!?])\s+(?=\d+(?:\.\d+)*\s|[A-Z(])", text)
-    return [p.strip() for p in parts if len(p.split()) >= 4]
+    return [p.replace("\x00", " ").strip() for p in parts if len(p.split()) >= 4]
 
 
 class ExtractiveAnswerer:
@@ -78,7 +80,7 @@ class ExtractiveAnswerer:
     to the question and quote them word for word, with [n] citations. No text is generated,
     so it cannot invent rules or numbers, but it also cannot combine or rephrase them."""
 
-    def __init__(self, embedder, min_similarity: float = 0.45, max_sentences: int = 2,
+    def __init__(self, embedder, min_similarity: float = 0.40, max_sentences: int = 2,
                  passages_used: int = 3):
         self.embed, self.min_sim = embedder, min_similarity
         self.max_sentences, self.passages_used = max_sentences, passages_used
