@@ -1,0 +1,52 @@
+{
+  "min_similarity": 0.4,
+  "answered": 0.882,
+  "right_page": 0.824,
+  "off_topic_refused": 1.0,
+  "n_questions": 17,
+  "n_off_topic": 8,
+  "threshold_sweep": {
+    "0.3": {
+      "answered": 1.0,
+      "right_page": 0.941,
+      "off_topic_refused": 0.875,
+      "n_questions": 17,
+      "n_off_topic": 8
+    },
+    "0.35": {
+      "answered": 0.941,
+      "right_page": 0.882,
+      "off_topic_refused": 0.875,
+      "n_questions": 17,
+      "n_off_topic": 8
+    },
+    "0.4": {
+      "answered": 0.882,
+      "right_page": 0.824,
+      "off_topic_refused": 1.0,
+      "n_questions": 17,
+      "n_off_topic": 8
+    },
+    "0.45": {
+      "answered": 0.882,
+      "right_page": 0.824,
+      "off_topic_refused": 1.0,
+      "n_questions": 17,
+      "n_off_topic": 8
+    },
+    "0.5": {
+      "answered": 0.882,
+      "right_page": 0.824,
+      "off_topic_refused": 1.0,
+      "n_questions": 17,
+      "n_off_topic": 8
+    },
+    "0.55": {
+      "answered": 0.647,
+      "right_page": 0.647,
+      "off_topic_refused": 1.0,
+      "n_questions": 17,
+      "n_off_topic": 8
+    }
+  }
+}

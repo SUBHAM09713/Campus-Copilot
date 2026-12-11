@@ -6,7 +6,8 @@
 > - A chatbot that answers students' questions (attendance, exams, CGPA, fees, hostel rules) **only from the college's own documents**, with the **document and page** for every answer
 > - Works for any college: drop its PDFs into `docs/`, set `COLLEGE_NAME`, done. Ships with a **fictional sample college** so it runs out of the box
 > - Built for real use: preloaded documents, suggested questions, 👍/👎 feedback, a usage dashboard, and a per-visit question limit to protect the free API quota
-> - Retrieval quality measured with a hit@k test set; hybrid search (embeddings + BM25)
+> - Runs **without any API key**: in quoted-answers mode it replies with the exact matching rule from the documents. Add a free Groq key for written answers
+> - Measured: hybrid retrieval hit@1 1.00 on 17 questions; quoted answers correct on 13 of 17, and **all 8 off-topic questions refused**
 >
 > **Tech:** Python · RAG · LLMs (Llama via Groq) · sentence-transformers · BM25 · Streamlit · pytest
 
@@ -28,6 +29,7 @@ docs/*.pdf ──► text per page ──► overlapping chunks ──► embedd
 question ──► hybrid search (embeddings + BM25, Reciprocal Rank Fusion) ◄──┘
                        │
              top 5 passages, numbered ──► Llama (Groq) with strict rules ──► answer + [n] citations
+                       │                  (no key: quote the closest 1-2 sentences, or refuse)
                                                                                 │
                                                  👍/👎 + question logged ◄──────┘
 ```
@@ -41,6 +43,7 @@ question ──► hybrid search (embeddings + BM25, Reciprocal Rank Fusion) ◄
 | Only cited passages shown as sources | Students see exactly which page backs each sentence |
 | Feedback log with hashed session ids | Measures usefulness without storing who asked |
 | 25 questions per visit | Keeps the free Groq key within its rate limits |
+| Quoted-answers mode when no key is set | The app works for anyone who clones it, and quotes cannot invent a rule or a number |
 
 ## Run it
 
@@ -53,13 +56,14 @@ python -m pip install -r requirements.txt
 #    college's PDFs (only documents you are allowed to share) and set COLLEGE_NAME
 # 2. build the index
 python -m src.index
-# 3. add your free key from console.groq.com/keys
+# 3. optional: add a free key from console.groq.com/keys for written answers
+#    (without it the app runs in quoted-answers mode)
 copy .streamlit\secrets.toml.example .streamlit\secrets.toml   # then edit it (Mac/Linux: cp)
 # 4. run
 streamlit run app.py
 ```
 
-**Deploy (Streamlit Community Cloud):** push with `docs/` and `index/` committed, create the app from this repo, and paste the contents of `secrets.toml` into *App settings → Secrets*.
+**Deploy (Streamlit Community Cloud):** push with `docs/` and `index/` committed, create the app from this repo, and (optionally) paste the contents of `secrets.toml` into *App settings → Secrets*. With no secrets it deploys in quoted-answers mode.
 
 ## Evaluation
 
@@ -78,6 +82,21 @@ python -m src.evaluate eval/questions.json
 Hybrid search finds the right page first for all 17 questions; vector search and BM25 each get 16 of 17 at rank 1, so on this small set combining them gained one question.
 
 **How much this proves:** the two sample documents are only 7 pages, i.e. 7 searchable passages, so hit@3 and hit@5 are nearly guaranteed by chance (3 or 5 of 7 passages). Only hit@1 is a real test, and 17 questions is a small set: one question is 6 percentage points. With a real college's hundreds of pages the same test becomes much harder and more meaningful; write 30-50 questions from your own documents before trusting any number here.
+
+### Answers without an API key (quoted-answers mode)
+
+`python -m src.evaluate_answers` answers all 17 questions plus 8 off-topic ones (IPL, coding help, weather, …) with the real embedder:
+
+| | Result |
+|---|---|
+| Answer cites the page that holds the answer | 14 / 17 (0.82) |
+| Answer actually answers the question (my manual check of `eval/answer_samples.json`) | 13 / 17 |
+| Answerable question wrongly refused | 2 / 17 ("What do I need for a distinction?", "I failed a subject. What can I do?") |
+| Off-topic question refused | **8 / 8** |
+
+The two wrong answers: "How are internal marks split?" quoted a different rule about internal marks, and "When is the second fee instalment due?" quoted the late-fee rule from the right page instead of the due date. Quoting one or two sentences can't answer questions that need a rule restated in other words, which is what the Groq mode is for.
+
+**Caveat:** the refusal threshold (cosine similarity 0.40) was chosen on this same small question set (`eval/answer_results.json` has the sweep from 0.30 to 0.55). At 0.35 one off-topic question gets answered; at 0.55 a third of real questions are refused. With a real college's documents the threshold should be re-checked on new questions.
 
 ## Usage
 
@@ -99,17 +118,18 @@ _After launch: add the real numbers here._
 ├── src/
 │   ├── index.py        # build/save/load the search index from docs/
 │   ├── retriever.py    # vector, BM25 and hybrid search
-│   ├── assistant.py    # prompt rules, Groq LLM, answers with citations
+│   ├── assistant.py    # prompt rules, Groq LLM or key-free quoted answers, citations
 │   ├── feedback.py     # question + rating log, summary stats
 │   ├── evaluate.py     # hit@k retrieval evaluation
+│   ├── evaluate_answers.py  # answer-level check + off-topic refusals
 │   ├── pdf_loader.py, chunker.py
 ├── docs/               # the college PDFs (fictional sample included)
 ├── scripts/            # make_sample_docs.py: generates the sample documents
 ├── index/              # saved index (built by src.index)
-├── eval/               # test questions
+├── eval/               # test questions, off-topic questions, answer results
 └── tests/              # pytest with generated PDFs, fake embedder and fake LLM
 ```
 
 ## Author
 
-**Subham Tirkey**, B.Tech CSE (AI & ML), KL University, Vijayawada · [GitHub](https://github.com/SUBHAM09713) · [LinkedIn](https://www.linkedin.com/in/subham-tirkey-0bba392a6/)
+**Subham Tirkey**, B.Tech CSE (AI & ML) · [GitHub](https://github.com/SUBHAM09713) · [LinkedIn](https://www.linkedin.com/in/subham-tirkey-0bba392a6/)
