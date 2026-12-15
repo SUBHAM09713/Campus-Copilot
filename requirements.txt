@@ -1,3 +1,6 @@
+# CPU-only PyTorch: much smaller install (no CUDA), enough for the small embedding model
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
 streamlit>=1.46
 groq>=0.9
 pypdf>=4.0
