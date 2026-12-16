@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/SUBHAM09713/Campus-Copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/SUBHAM09713/Campus-Copilot/actions/workflows/tests.yml)
 
+**▶ [Try the live demo](https://huggingface.co/spaces/Raiden4772/campus-copilot)**: runs entirely in your browser (quoted-answers mode). The search code is a line-by-line JavaScript port in [`web/`](web/), parity-tested against the Python version, and gives the same evaluation results (14/17 right page, 8/8 off-topic refused).
+
 > **Highlights**
 > - A chatbot that answers students' questions (attendance, exams, CGPA, fees, hostel rules) **only from the college's own documents**, with the **document and page** for every answer
 > - Works for any college: drop its PDFs into `docs/`, set `COLLEGE_NAME`, done. Ships with a **fictional sample college** so it runs out of the box
@@ -9,7 +11,7 @@
 > - Runs **without any API key**: in quoted-answers mode it replies with the exact matching rule from the documents. Add a free Groq key for written answers
 > - Measured: hybrid retrieval hit@1 1.00 on 17 questions; quoted answers correct on 13 of 17, and **all 8 off-topic questions refused**
 >
-> **Tech:** Python · RAG · LLMs (Llama via Groq) · sentence-transformers · BM25 · Streamlit · pytest
+> **Tech:** Python · RAG · LLMs (Llama via Groq) · sentence-transformers · BM25 · Streamlit · transformers.js · pytest
 
 <!-- Live demo: add link after deploying. Usage numbers: add after launch, e.g. "Used by N students, M questions, X% thumbs up" -->
 
