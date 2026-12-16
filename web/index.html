@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Copilot (in-browser demo)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --bg:#f7f8fa; --accent:#2457c5; --ok:#1f7a4d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:.9rem; color:var(--muted); }
+  form { display:flex; gap:8px; margin: 20px 0 8px; }
+  input { flex:1; font:inherit; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  button { font:inherit; padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 18px; }
+  .chip { font-size:.85rem; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; cursor:pointer; color:var(--ink); }
+  .answer { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-top: 12px; }
+  .q { font-weight:600; margin-bottom:8px; }
+  .a p { margin: 0 0 10px; white-space: pre-wrap; }
+  .src { font-size:.85rem; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; margin-top:6px; }
+  .refuse { color: var(--muted); font-style: italic; }
+  #status { font-size:.9rem; color:var(--muted); min-height:1.4em; }
+  footer { margin-top: 30px; font-size:.85rem; color:var(--muted); }
+  a { color: var(--accent); }
+  pre { white-space: pre-wrap; font-size:.8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎓 Campus Copilot</h1>
+  <p class="sub">Ask about the (fictional) Sample Institute of Technology's rules: attendance, exams, grades, fees, hostel.</p>
+  <div class="note">Runs entirely in your browser: the search model (~23 MB) downloads once, nothing you type is sent to a server.
+    Answers are the <b>exact sentences</b> from the college documents, with the page they came from. If nothing matches well enough, it says so instead of guessing.</div>
+  <form id="f"><input id="q" placeholder="e.g. What is the minimum attendance for exams?" autocomplete="off" disabled><button id="go" disabled>Ask</button></form>
+  <div id="status">Loading the search model…</div>
+  <div class="chips" id="chips"></div>
+  <div id="out"></div>
+  <footer>
+    Demo of <a href="https://github.com/SUBHAM09713/Campus-Copilot">Campus Copilot</a> (quoted-answers mode, same search as the Python app:
+    MiniLM embeddings + BM25, fused with reciprocal rank fusion). The full app can also write answers with an LLM.
+    Documents are fictional samples. By Subham Tirkey.
+  </footer>
+</main>
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+import { BM25, dot, hybridOrder, splitSentences, quoteAnswer } from "./core.js";
+
+const $ = id => document.getElementById(id);
+// data.json lives in the GitHub repo (single source of truth); fall back to a local copy
+const DATA_URL = "https://raw.githubusercontent.com/SUBHAM09713/Campus-Copilot/main/web/data.json";
+const data = await fetch("./data.json").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => fetch(DATA_URL).then(r => r.json()));
+const chunks = data.chunks;
+const bm25 = new BM25(chunks.map(c => c.text));
+let embed;
+
+async function embedAll(texts) {
+  const out = await embed(texts, { pooling: "mean", normalize: true });
+  return out.tolist();
+}
+
+async function ask(question, k = 5) {
+  const [qv] = await embedAll([question]);
+  const order = hybridOrder(chunks.map(c => dot(c.vector, qv)), bm25.scores(question)).slice(0, k);
+  const passages = order.map(i => chunks[i]);
+  const cands = passages.slice(0, 3).flatMap((c, j) => splitSentences(c.text).map(s => ({ sentence: s, n: j + 1 })));
+  const sims = cands.length ? (await embedAll(cands.map(c => c.sentence))).map(v => dot(v, qv)) : [];
+  const ans = quoteAnswer(cands, sims);
+  const cited = new Set(ans.found ? [...ans.text.matchAll(/\[(\d)\]/g)].map(m => +m[1]) : []);
+  return { ...ans, sources: [...cited].map(n => passages[n - 1]) };
+}
+
+function render(question, r) {
+  const div = document.createElement("div");
+  div.className = "answer";
+  const body = r.found ? r.text.split("\n\n").map(p => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>`).join("")
+                       : `<p class="refuse">${r.text}</p>`;
+  const src = r.sources.map((c, i) => `[${i + 1}] ${c.source.replace(".pdf", "")}, page ${c.page}`).join(" · ");
+  div.innerHTML = `<div class="q">${question.replace(/</g, "&lt;")}</div><div class="a">${body}</div>` + (src ? `<div class="src">Source: ${src}</div>` : "");
+  $("out").prepend(div);
+}
+
+async function submit(question) {
+  if (!question.trim()) return;
+  $("go").disabled = true; $("status").textContent = "Searching…";
+  try { render(question, await ask(question)); $("status").textContent = ""; }
+  catch (e) { $("status").textContent = "Something went wrong: " + e.message; }
+  $("go").disabled = false; $("q").value = ""; $("q").focus();
+}
+
+$("f").addEventListener("submit", e => { e.preventDefault(); submit($("q").value); });
+["What is the minimum attendance for exams?", "Can I use a kettle in my hostel room?", "How much does revaluation cost?",
+ "How do I convert CGPA to percentage?", "Who won the IPL in 2024?"].forEach(t => {
+  const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = t;
+  b.onclick = () => submit(t); $("chips").appendChild(b);
+});
+
+embed = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "q8" });
+$("q").disabled = false; $("go").disabled = false; $("status").textContent = "Ready. Ask a question.";
+
+// Self-test: ?eval=1 reruns the project's 17 questions + 8 off-topic questions in the browser
+if (new URLSearchParams(location.search).has("eval")) {
+  $("status").textContent = "Running evaluation…";
+  const qs = data.eval.questions, off = data.eval.off_topic;
+  let answered = 0, right = 0, refused = 0; const rows = [];
+  for (const q of qs) {
+    const r = await ask(q.question);
+    const ok = r.found && r.sources.some(c => c.source === q.source && c.page === q.page);
+    answered += r.found; right += ok; rows.push((ok ? "OK " : "XX ") + q.question + " -> " + r.text.slice(0, 90));
+  }
+  for (const q of off) { const r = await ask(q); refused += !r.found; rows.push((r.found ? "XX " : "OK ") + "[off-topic] " + q); }
+  window.__eval = { answered: answered / qs.length, right_page: right / qs.length, off_topic_refused: refused / off.length, rows };
+  const pre = document.createElement("pre"); pre.id = "eval"; pre.textContent = JSON.stringify(window.__eval, null, 1);
+  $("out").prepend(pre); $("status").textContent = "Evaluation done.";
+}
+</script>
+</body>
+</html>
